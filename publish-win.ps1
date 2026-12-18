@@ -21,10 +21,6 @@ param(
     [switch]$INCLUDE_RELEASE,
 
     [Parameter(Mandatory = $false)]
-    [Alias("NoBuild")]
-    [switch]$NO_BUILD,
-
-    [Parameter(Mandatory = $false)]
     [Alias("NoArchive")]
     [switch]$NO_ARCHIVE,
 
@@ -61,7 +57,6 @@ Write-Host "Selected Options:"
 Write-Host "  Use all frameworks (-UseAll)              $USE_ALL"
 Write-Host "  Include debug builds (-IncludeDebug)      $INCLUDE_DEBUG"
 Write-Host "  Include release builds (-IncludeRelease)  $INCLUDE_RELEASE"
-Write-Host "  No build (-NoBuild)                       $NO_BUILD"
 Write-Host "  No archive (-NoArchive)                   $NO_ARCHIVE"
 Write-Host "  Version (-BuildVersion)                   $BUILD_VERSION"
 Write-Host " "
@@ -80,39 +75,36 @@ $VALID_APPLE_FRAMEWORKS = @('net6.0', 'net7.0', 'net8.0', 'net9.0', 'net10.0', '
 $VALID_CROSS_PLATFORM_FRAMEWORKS = @('netcoreapp3.1', 'net5.0', 'net6.0', 'net7.0', 'net8.0', 'net9.0', 'net10.0', 'net11.0')
 $VALID_CROSS_PLATFORM_RUNTIMES = @('win-arm64', 'linux-x64', 'linux-arm64', 'osx-x64', 'osx-arm64')
 
-# Only build if requested
-if (!$NO_BUILD.IsPresent) {
-    # Restore Nuget packages for all builds
-    Write-Host "Restoring Nuget packages"
-    dotnet restore
+# Restore Nuget packages for all builds
+Write-Host "Restoring Nuget packages"
+dotnet restore
 
-    # Build WiseUnpacker
-    foreach ($FRAMEWORK in $FRAMEWORKS) {
-        foreach ($RUNTIME in $RUNTIMES) {
-            # Output the current build
-            Write-Host "===== Build Program - $FRAMEWORK, $RUNTIME ====="
+# Build WiseUnpacker
+foreach ($FRAMEWORK in $FRAMEWORKS) {
+    foreach ($RUNTIME in $RUNTIMES) {
+        # Output the current build
+        Write-Host "===== Build WiseUnpacker - $FRAMEWORK, $RUNTIME ====="
 
-            # If we have an invalid combination of framework and runtime
-            if ($VALID_CROSS_PLATFORM_FRAMEWORKS -notcontains $FRAMEWORK -and $VALID_CROSS_PLATFORM_RUNTIMES -contains $RUNTIME) {
-                Write-Host "Skipped due to invalid combination"
-                continue
-            }
+        # If we have an invalid combination of framework and runtime
+        if ($VALID_CROSS_PLATFORM_FRAMEWORKS -notcontains $FRAMEWORK -and $VALID_CROSS_PLATFORM_RUNTIMES -contains $RUNTIME) {
+            Write-Host "Skipped due to invalid combination"
+            continue
+        }
 
-            # If we have Apple silicon but an unsupported framework
-            if ($VALID_APPLE_FRAMEWORKS -notcontains $FRAMEWORK -and $RUNTIME -eq 'osx-arm64') {
-                Write-Host "Skipped due to no Apple Silicon support"
-                continue
-            }
+        # If we have Apple silicon but an unsupported framework
+        if ($VALID_APPLE_FRAMEWORKS -notcontains $FRAMEWORK -and $RUNTIME -eq 'osx-arm64') {
+            Write-Host "Skipped due to no Apple Silicon support"
+            continue
+        }
 
-            # Only include Debug if set
-            if ($INCLUDE_DEBUG.IsPresent) {
-                dotnet publish WiseUnpacker\WiseUnpacker.csproj -f $FRAMEWORK -r $RUNTIME -c Debug --version-suffix $COMMIT
-            }
+        # Only include Debug if set
+        if ($INCLUDE_DEBUG.IsPresent) {
+            dotnet publish WiseUnpacker\WiseUnpacker.csproj -f $FRAMEWORK -r $RUNTIME -c Debug --version-suffix $COMMIT
+        }
 
-            # Only include Release if set
-            if ($INCLUDE_RELEASE.IsPresent) {
-                dotnet publish WiseUnpacker\WiseUnpacker.csproj -f $FRAMEWORK -r $RUNTIME -c Release --version-suffix $COMMIT
-            }
+        # Only include Release if set
+        if ($INCLUDE_RELEASE.IsPresent) {
+            dotnet publish WiseUnpacker\WiseUnpacker.csproj -f $FRAMEWORK -r $RUNTIME -c Release --version-suffix $COMMIT
         }
     }
 }
